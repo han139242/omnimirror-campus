@@ -1,0 +1,4 @@
+vosk==0.3.45
+paho-mqtt==2.1.0
+piper-tts==1.8.0
+edge-tts==7.3.1

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>全知镜 · 源码与系统机制</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="records.css">
+  <link rel="stylesheet" href="ab.css">
+</head>
+<body>
+<main class="source-guide">
+  <header class="source-header">
+    <nav class="source-links" aria-label="项目页面"><a href="/">← 返回计划</a><a href="/chain">实时监测</a><a href="/records">数据库记录</a></nav>
+    <h1>源码与系统机制</h1>
+    <p>先看传感器采集代码，再顺着数据了解树莓派、云端和网页怎么配合。</p>
+  </header>
+<!-- 答辩源码导览结构。感知层硬件、四层机制和托盘算法对照各有入口。 -->
+  <nav class="source-contents" aria-label="本页目录">
+    <a href="#sensors">传感器源码</a>
+    <a href="#mechanisms">系统机制与算法</a>
+    <a href="#replay">托盘 A/B 回放</a>
+  </nav>
+  <!-- 传感器讲解区域，切换时由脚本替换对应代码摘录。 -->
+  <section id="sensors" class="source-section" aria-labelledby="sensors-title">
+    <h2 id="sensors-title">传感器源码</h2>
+    <details id="local-source-settings" class="local-source-settings" hidden>
+      <summary>设置本机源码目录</summary>
+      <form id="local-source-form">
+        <label for="local-source-directory">小镜Campus 项目文件夹</label>
+        <div class="local-source-fields">
+          <input id="local-source-directory" type="text" placeholder="D:\小镜Campus" autocomplete="off" spellcheck="false" aria-describedby="local-source-note" required>
+          <button type="submit">保存目录</button>
+        </div>
+        <p id="local-source-note" role="status">目录只保存在当前浏览器。</p>
+      </form>
+    </details>
+    <div class="source-workbench">
+      <div id="sensor-files" class="source-files" role="group" aria-label="选择传感器"></div>
+      <section id="sensor-file" class="source-active" aria-labelledby="sensor-file-title"></section>
+    </div>
+  </section>
+  <!-- 逐一解释采集上行、平台规则、下行回执和高阶交互。 -->
+  <section id="mechanisms" class="source-section" aria-labelledby="mechanisms-title">
+    <h2 id="mechanisms-title">系统机制与算法</h2>
+    <p class="source-route">传感器采样 → 树莓派处理 → MQTT / HTTPS 上报 → SQLite 入库 → 网页或 AI 查询</p>
+    <nav class="source-contents mechanism-links" aria-label="重点源码">
+      <a href="#filter">校园卡判定</a>
+      <a href="#uplink">上云入库</a>
+      <a href="#command">遥控回执</a>
+      <a href="#vision">语音识图</a>
+      <a href="#agent">AI 助手</a>
+    </nav>
+    <div id="mechanism-lessons" class="source-grid"></div>
+  </section>
+
+  <details id="replay" class="replay-section">
+    <summary>托盘 A/B 历史回放</summary>
+    <div class="replay-body">
+      <p>用同一批历史读数比较固定阈值和滤波迟滞，可以观察状态切换和未判定的差异。准确率需要有真实动作标签的数据。</p>
+      <p id="state" role="status">等待读取</p>
+      <p id="error" role="alert"></p>
+      <section class="panel" aria-labelledby="labelled-title">
+        <h3 id="labelled-title">人工标注实机对照</h3>
+        <p id="labelled-status" role="status">等待读取实验报告</p>
+        <div id="labelled-result" hidden>
+          <div class="table-wrap"><table id="labelled-compare"><thead></thead><tbody></tbody></table></div>
+          <p class="muted">误报指空盘判有卡，漏报指有卡判空盘。未判定样本计入准确率分母。响应时间从操作者完成动作后的按键算起。</p>
+          <details><summary>查看采集文件校验值</summary><code id="labelled-sha"></code></details>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="compare-title">
+        <h3 id="compare-title">两版算法对比</h3>
+        <div class="table-wrap"><table id="compare"><thead></thead><tbody></tbody></table></div>
+        <p class="muted" id="compare-note"></p>
+      </section>
+      <section class="panel" aria-labelledby="replay-source-title">
+        <h3 id="replay-source-title">数据来源与回放参数</h3>
+        <div id="source" class="meta"></div>
+        <p id="disclosure" class="warn"></p>
+        <div id="frozen" class="meta"></div>
+        <p id="frozen-note" class="muted"></p>
+        <a href="/records" id="to-params">查看在线参数与数据库记录 →</a>
+      </section>
+      <section class="panel" aria-labelledby="segments-title">
+        <h3 id="segments-title">分段明细</h3>
+        <p class="muted">每一段对应历史库中连续的有效读数。遇到状态切换时，需要结合有无卡的真实标签才能判断是否误报。</p>
+        <div class="table-wrap"><table id="segments"><thead></thead><tbody></tbody></table></div>
+      </section>
+    </div>
+  </details>
+</main>
+<script type="module" src="ab.js"></script>
+</body>
+</html>

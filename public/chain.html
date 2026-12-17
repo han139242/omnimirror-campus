@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>全知镜 · 实时监测</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="chain.css">
+  <link rel="stylesheet" href="demo.css">
+</head>
+<body class="chain-page">
+<main>
+  <header class="chain-header">
+    <div class="chain-brand"><a class="chain-context" href="/">全知镜</a><h1>实时监测</h1></div>
+    <nav aria-label="项目页面"><a href="/">校园计划</a><a href="/records">云端数据库</a><a href="/ab">源码讲解</a><a href="#evidence-title">验收记录</a></nav>
+  </header>
+  <p id="error" role="alert"></p>
+<!-- 实时监测页面结构。数据由 chain.js 从平台查询和订阅。 -->
+  <!-- 四类传感器的即时值与设备在线状态。 --> <section class="live-board" aria-labelledby="live-title">
+    <div class="live-board-head">
+      <div><h2 id="live-title">传感器读数</h2><p id="live-age">等待设备上报</p></div>
+      <div class="live-status"><span id="online" role="status">正在读取设备</span><span id="live-mode" data-mode="connecting" role="status">正在连接</span></div>
+    </div>
+    <dl class="live-grid">
+      <div><dt>室内温湿度 <span>DHT11</span></dt><dd id="live-climate">—</dd></div>
+      <div><dt>环境光照 <span>BH1750</span></dt><dd id="live-light">—</dd></div>
+      <div><dt>校园卡托盘 <span>HX711</span></dt><dd id="live-card">—</dd></div>
+      <div><dt>人体移动 <span>PIR</span></dt><dd id="live-pir">—</dd></div>
+    </dl>
+  </section>
+
+  <div class="chain-dashboard">
+    <section class="monitor-panel history-panel" aria-labelledby="history-title">
+      <div class="monitor-heading">
+        <div class="history-intro">
+          <h2 id="history-title">历史趋势</h2>
+          <p class="chain-muted">缺少有效读数的时段会留白。</p>
+        </div>
+        <div class="history-actions">
+          <select id="history-window" aria-label="全部曲线的时间范围"><option value="5">最近 5 分钟</option><option value="20">最近 20 分钟</option><option value="60">最近 1 小时</option></select>
+          <button id="refresh-history" type="button" class="monitor-secondary">刷新</button>
+        </div>
+      </div>
+      <p id="history-error" role="status"></p>
+      <div id="charts" class="history-charts"><p class="chart-empty">正在读取历史记录…</p></div>
+      <div class="history-footer"><p id="range"></p><button id="export" type="button" class="monitor-secondary" disabled>导出原始记录</button></div>
+    </section>
+
+    <div class="chain-rail">
+      <!-- 将上行入库与下行回执分开展示，都可按原始编号查看证据。 --> <section class="chain-traces" aria-labelledby="trace-title">
+        <h2 id="trace-title">四层链路</h2>
+        <div class="paths">
+          <article class="monitor-panel">
+            <h3>传感器数据</h3>
+            <p id="uplink-status" class="trace-status" role="status">正在读取上报状态</p>
+            <details class="trace-details">
+              <summary>查看数据链路</summary>
+              <p id="transport" class="chain-muted"></p>
+              <ol id="up" class="trace-steps"></ol>
+              <p id="persist-latency" class="chain-muted"></p>
+              <a id="trace-uplink" hidden>查看云端入库记录 →</a>
+            </details>
+          </article>
+          <article class="monitor-panel">
+            <h3>最近一条设备指令</h3>
+            <p id="command-status" class="trace-status" role="status">正在读取执行状态</p>
+            <details class="trace-details">
+              <summary>查看执行详情</summary>
+              <ol id="down" class="trace-steps"></ol>
+              <p id="command-result" class="chain-muted"></p>
+              <div class="trace-links"><a id="trace-command" hidden>查看设备执行回执 →</a><a href="/#remote">打开遥控 →</a></div>
+            </details>
+          </article>
+        </div>
+      </section>
+      <!-- 按本次演示窗口汇总采样和设备执行，便于课后回查。 -->
+      <section class="monitor-panel evidence-panel" aria-labelledby="evidence-title">
+        <div class="monitor-heading">
+          <div class="evidence-intro">
+            <h2 id="evidence-title">验收演示记录</h2>
+            <p class="chain-muted">开始后，遮挡光照、放取校园卡或操作遥控。报告会列出这段时间的入库记录和设备回执。</p>
+          </div>
+          <button id="evidence-capture" type="button" class="monitor-primary">开始记录</button>
+        </div>
+        <p id="evidence-status" role="status"></p>
+        <div id="evidence-result" hidden>
+          <dl id="evidence-counts" class="evidence-counts"></dl>
+          <ul id="evidence-links" class="evidence-links"></ul>
+          <button id="evidence-export" type="button" class="monitor-secondary">导出本轮报告（JSON）</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <section id="mobile-timing" class="monitor-panel" hidden>
+    <h2>手机流量测速</h2><p>请用移动数据打开本页，测速时保持页面在前台。</p>
+    <button id="timing-start" type="button" class="monitor-primary">开始测速</button><button id="timing-copy" type="button" class="monitor-secondary" hidden>复制测速结果</button>
+    <p id="timing-status" class="chain-muted" role="status"></p><textarea id="timing-result" aria-label="测速结果" rows="6" readonly hidden></textarea>
+  </section>
+
+  <details class="monitor-panel activity-panel"><summary>设备事件和平台告警</summary><div class="activity-grid"><section><h3>最近事件</h3><div id="events"></div></section><section><h3>平台规则记录</h3><div id="rules"></div></section></div></details>
+</main>
+<script type="module" src="chain.js"></script>
+<script src="demo.js"></script>
+</body>
+</html>

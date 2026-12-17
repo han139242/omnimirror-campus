@@ -1,0 +1,79 @@
+{
+  "device_id": "magicmirror-pi",
+  "platform_url": "https://mirror.example.invalid:443",
+  "platform_ca": "certs-cloud-ca.crt",
+  "device_token": "从平台 .runtime/access.json 读取 deviceToken，仅保存在设备本地",
+  "local_port": 8770,
+  "gpio_chip": 0,
+  "sensors": {
+    "pir": {
+      "enabled": false,
+      "pin": 17
+    },
+    "climate": {
+      "enabled": false,
+      "pin": 4
+    },
+    "card": {
+      "enabled": false,
+      "data_pin": 5,
+      "clock_pin": 6
+    },
+    "light": {
+      "enabled": false,
+      "bus": 1,
+      "address": 35
+    }
+  },
+  "voice": {
+    "enabled": false,
+    "model": "models/vosk-model-small-cn-0.22",
+    "refineModel": "models/sherpa-onnx-paraformer-zh-2023-09-14",
+    "refineThreads": 2,
+    "capture_device": "plughw:CARD=Device,DEV=0",
+    "conversationSeconds": 30,
+    "commandSeconds": 10,
+    "wakeBeep": true
+  },
+  "speech": {
+    "enabled": false,
+    "engine": "edge",
+    "voice": "zh-CN-XiaoyiNeural",
+    "rate": "+8%",
+    "sample_rate": 48000,
+    "piper": "piper",
+    "model": "models/zh_CN-huayan-medium.onnx",
+    "playback_device": "plughw:CARD=Device_1,DEV=0",
+    "playback_identity": "USB2.0 Device",
+    "mixer_card": "Device_1",
+    "mixer_control": "PCM",
+    "channels": 2,
+    "filter": "highpass=f=90,treble=g=1.5:f=3200:w=0.6,alimiter=limit=0.9:level=0",
+    "ackBeep": true,
+    "pitch": "-2Hz"
+  },
+  "mqtt": {
+    "enabled": false,
+    "host": "mirror.example.invalid",
+    "port": 443,
+    "tls": {
+      "enabled": true,
+      "ca": "certs-cloud-ca.crt",
+      "cert": null,
+      "key": null,
+      "insecure": false
+    },
+    "transport": "websockets"
+  },
+  "display_idle_seconds": 90,
+  "camera": {
+    "enabled": false
+  },
+  "actuator": {
+    "enabled": false,
+    "kind": "active_buzzer",
+    "pin": 27,
+    "wiring_verified": false,
+    "pending_reason": "蜂鸣器模块型号及驱动电路核对后再启用"
+  }
+}

@@ -1,0 +1,16 @@
+<!-- 声明安卓伴侣所用组件、权限和目标版本。通知监听服务仍需用户通过系统授予权限。 -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="cn.campus.mirrorcompanion" android:versionCode="1" android:versionName="1.0">
+ <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+ <uses-permission android:name="android.permission.INTERNET"/>
+ <uses-permission android:name="android.permission.VIBRATE"/>
+ <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+ <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+ <uses-permission android:name="android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING"/>
+ <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+ <queries><package android:name="com.tencent.mm"/><package android:name="com.tencent.mobileqq"/><package android:name="com.android.chrome"/></queries>
+ <application android:label="小镜手机伴侣" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false" android:usesCleartextTraffic="false">
+  <activity android:name=".MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+  <service android:name=".BridgeService" android:exported="false" android:foregroundServiceType="remoteMessaging"/>
+  <service android:name=".NotificationBridge" android:label="小镜通知同步" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android:exported="true"><intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter></service>
+ </application>
+</manifest>

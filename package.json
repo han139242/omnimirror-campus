@@ -1,0 +1,19 @@
+{
+  "name": "xiaojing-campus",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "小镜 Campus：课表、DDL、语音指令与树莓派设备平台",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "aedes": "1.2.0",
+    "ical.js": "2.2.1",
+    "mqtt": "5.16.0",
+    "ws": "8.22.0"
+  }
+}

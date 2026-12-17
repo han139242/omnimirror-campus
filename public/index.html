@@ -1,0 +1,439 @@
+<!doctype html><!-- 校园计划网页骨架。页面结构和标识由 app.js 绑定到真实平台数据与设备操作。 -->
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#14634e">
+  <title>全知镜 · 校园计划</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<main class="shell">
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand">
+        <h1>全知镜</h1>
+      </div>
+      <nav class="tabs" aria-label="计划页面">
+        <button data-tab="today" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9"/></svg><span>今天</span></button>
+        <button data-tab="courses"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16v16H4zM8 3v4m8-4v4M4 10h16m-11 4h2m3 0h2m-7 4h2"/></svg><span>课表</span></button>
+        <button data-tab="tasks"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 6 2 2 3-4m3 2h10M3 13l2 2 3-4m3 2h10M3 20l2 2 3-4m3 2h10"/></svg><span>待办</span></button>
+        <button data-tab="remote"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3h8v18H8zM12 7v6m-3-3h6m-3 7h.01"/></svg><span>遥控</span></button>
+        <button data-tab="messages"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h16v12H9l-5 4zM8 8h8m-8 4h5"/></svg><span>消息</span></button>
+        <button data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-7 0v6"/></svg><span>设置</span></button>
+      </nav>
+      <div class="masthead-status">
+        <button id="open-assistant" class="assistant-launch" type="button" aria-label="询问小镜">问小镜</button>
+        <span id="connection" class="connection" role="status" aria-live="polite">正在连接</span>
+      </div>
+    </div>
+    <p id="notice" class="notice" role="status" aria-live="polite"></p>
+  </header>
+
+  <section id="startup-state" class="startup-state" role="status">
+    <p id="startup-message">正在连接全知镜…</p>
+    <button id="startup-retry">立即重试</button>
+  </section>
+  <!-- 平台配对入口。验证通过后才显示校园计划工作区。 -->
+  <section id="login" class="login" hidden>
+    <h2>连接你的镜子</h2>
+    <p class="muted">输入平台启动时生成的 6 位配对码，连接后即可管理课表、待办并实时查看镜面状态。</p>
+    <form id="login-form">
+      <label>配对码<input name="pin" required autocomplete="off" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" placeholder="请输入 6 位数字配对码" aria-label="六位配对码"></label>
+      <label class="remember-device"><input name="remember" type="checkbox" checked>记住这台设备，30天内免配对</label>
+      <p id="login-error" class="error" role="alert"></p>
+      <button class="primary" type="submit">进入计划</button>
+    </form>
+  </section>
+
+  <div id="workspace" hidden>
+    <p id="offline-notice" class="offline-notice" role="status" hidden></p>
+    <!-- 首页聚合课表、环境读数、出门提醒、待办和问小镜入口。 -->
+    <section id="today" class="page">
+      <div class="section-head today-head">
+        <div class="section-title-group">
+          <h2>今天</h2>
+          <span id="today-date" class="today-date"></span>
+        </div>
+        <button id="refresh">刷新</button>
+      </div>
+
+      <div class="today-layout">
+        <div class="today-primary">
+          <article id="next-course" class="hero"></article>
+
+          <section class="live-summary" aria-label="设备数据">
+            <div>
+              <strong id="live-mode" data-mode="connecting" role="status">正在连接</strong>
+              <span id="live-persisted">等待设备上报</span>
+            </div>
+            <a href="/chain">实时监测 <span aria-hidden="true">→</span></a>
+          </section>
+
+          <section class="surface-block">
+            <div class="section-head">
+              <h3>今日安排</h3>
+              <button data-open="task" class="primary">＋ 添加</button>
+            </div>
+            <div id="today-tasks" class="list"></div>
+            <details id="today-completed" hidden>
+              <summary id="completed-count">今日已完成</summary>
+              <div id="completed-list" class="list"></div>
+            </details>
+          </section>
+
+          <section class="surface-block">
+            <div class="section-head">
+              <h3>今日课表</h3>
+              <button data-tab="courses">管理课表</button>
+            </div>
+            <div id="today-courses" class="list"></div>
+          </section>
+
+          <section id="earlier-section" class="surface-block" hidden>
+            <div class="section-head"><h3>待处理 · 之前的事项</h3></div>
+            <p class="muted">这些事项已过期。完成后收起，或取消不再需要的提醒。</p>
+            <div id="earlier-list" class="list"></div>
+          </section>
+        </div>
+        <div class="today-support">
+          <section class="assistant">
+            <div class="assistant-head">
+              <h3>问问小镜</h3>
+              <div class="vision-entry">
+                <button type="button" id="open-vision" aria-haspopup="dialog">看镜前</button>
+              </div>
+            </div>
+            <p class="muted">可以查课表、设提醒，或控制镜面。</p>
+            <p id="voice-transcript" class="voice-transcript" hidden></p>
+            <p id="assistant-status" class="assistant-status" role="status" aria-live="polite"></p>
+            <div id="assistant-shortcuts" class="assistant-shortcuts" role="group" aria-label="快捷填句">
+              <button type="button" data-assistant-prompt="查最近 1 小时温湿度">近 1 小时温湿度</button>
+              <button type="button" data-assistant-prompt="10 分钟后提醒我带校园卡">10 分钟后提醒</button>
+              <button type="button" data-assistant-prompt="把音量设为 20">音量设为 20</button>
+              <button type="button" data-assistant-prompt="看看今天还有什么安排">今天还有什么安排</button>
+            </div>
+            <form id="assistant-form">
+              <label class="sr-only" for="utterance">输入指令</label>
+              <input id="utterance" name="text" maxlength="300" placeholder="周五晚上交报告，留两小时准备" required>
+              <button id="phone-mic" type="button" aria-pressed="false" hidden>语音</button>
+              <button type="submit" class="primary">发送</button>
+            </form>
+            <div class="agent-controls">
+              <button id="agent-stop" hidden>停止后续步骤</button>
+              <span id="phone-mic-status" role="status"></span>
+            </div>
+            <div id="agent-progress" aria-live="polite"></div>
+            <details id="agent-history">
+              <summary>最近的处理记录</summary>
+              <div id="agent-run-list"></div>
+            </details>
+            <p id="answer" aria-live="polite"></p>
+            <div id="answer-sources" class="answer-sources"></div>
+            <button id="confirm-draft" hidden>确认保存安排</button>
+          </section>
+
+          <section id="future-timer-section" class="surface-block" hidden>
+            <h3>之后的提醒</h3>
+            <div id="future-timer-list" class="list"></div>
+          </section>
+          <details id="timer-history" class="surface-details">
+            <summary>提醒历史</summary>
+            <div id="timer-history-list" class="list"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+    <!-- 管理已导入教学周课程，并预览文件和图片识别结果。 -->
+    <section id="courses" class="page" hidden>
+      <div class="section-head">
+        <h2>我的课表</h2>
+        <button data-open="course" class="primary">手动添加</button>
+      </div>
+      <div class="split-layout">
+        <div class="primary-panel">
+          <div id="course-list" class="list"></div>
+        </div>
+        <aside class="side-panel">
+          <div class="import-box">
+            <h3>导入课程表</h3>
+            <p class="muted">上传课表截图由模型提取并人工核对；也支持直接导入 CSV 或 ICS 文件。</p>
+            <div class="actions">
+              <label class="file-button">上传课表截图<input id="course-image" type="file" accept="image/png,image/jpeg,image/webp"></label>
+              <label class="file-button">选择课表文件<input id="course-file" type="file" accept=".csv,.ics,text/csv,text/calendar"></label>
+              <a href="/template.csv" download>下载 CSV 模板</a>
+            </div>
+            <p id="semester-note" class="muted"></p>
+          </div>
+        </aside>
+      </div>
+    </section>
+    <!-- 编辑当天要做的事，支持按状态筛选任务。 -->
+    <section id="tasks" class="page" hidden>
+      <div class="section-head">
+        <h2>我的待办</h2>
+        <button data-open="task" class="primary">＋ 添加</button>
+      </div>
+      <div class="tasks-surface">
+        <div class="actions task-tools">
+          <label>显示<select id="task-filter"><option value="active">未完成</option><option value="done">已完成</option><option value="all">全部</option></select></label>
+          <button id="plan-week">安排学习时间</button>
+        </div>
+        <div id="task-list" class="list"></div>
+      </div>
+    </section>
+    <!-- 实物镜面控制。左侧预览，右侧操作与设备回执区。 -->
+    <section id="remote" class="page" hidden>
+      <div class="section-head">
+        <h2>控制镜面</h2>
+        <div class="actions">
+          <button id="enter-touch" class="primary">全屏触控</button>
+          <button data-command="awake">唤醒镜面</button>
+        </div>
+      </div>
+      <div class="remote-layout">
+        <div class="remote-preview-col">
+          <p class="muted">点按镜面预览操作，上下滑动可翻看列表。</p>
+          <div id="remote-stage">
+            <div id="remote-screen" class="remote-screen">
+              <iframe id="remote-frame" title="镜面数据预览" src="about:blank" tabindex="-1"></iframe>
+              <div id="remote-pad" role="application" aria-label="镜面点按和滑动区域"></div>
+            </div>
+            <div class="touch-toolbar">
+              <button id="exit-touch">退出触控</button>
+              <span id="touch-result" role="status" aria-live="polite">横过手机，触控更方便</span>
+              <button data-interaction="answer_previous" aria-label="全屏上一页回答">‹</button>
+              <button data-interaction="answer_next" aria-label="全屏下一页回答">›</button>
+              <button data-command="awake">唤醒</button>
+            </div>
+          </div>
+        </div>
+        <div class="remote-controls-col">
+          <div class="remote-status-card">
+            <p id="remote-result" role="status" aria-live="polite">镜面连接中…</p>
+            <p id="remote-command-trace" hidden><span id="remote-command-state" role="status"></span> · <a id="remote-command-link">查看这次控制的回执</a></p>
+          </div>
+          <div id="remote-sound-panel" class="remote-volume">
+            <div class="sound-volume">
+              <div class="remote-volume-heading">
+                <label for="remote-volume">镜面音箱音量</label>
+                <output id="remote-volume-value" for="remote-volume">—</output>
+              </div>
+              <input id="remote-volume" type="range" min="0" max="100" value="0" disabled aria-describedby="remote-volume-state">
+              <button id="remote-volume-apply" type="button" disabled>应用音量</button>
+            </div>
+            <p id="remote-volume-state" class="muted">等待镜面音箱上报音量。</p>
+            <div class="remote-sound-preview">
+              <h3>远程试音</h3>
+              <p id="remote-sound-state" class="muted">等待设备上报音箱状态</p>
+              <div class="sound-actions">
+                <button type="button" data-play-sound="notification" disabled>提示音</button>
+                <button type="button" data-play-sound="reminder" disabled>提醒音</button>
+                <button type="button" data-play-sound="alert" disabled>告警音</button>
+                <button type="button" id="remote-sound-stop" disabled>停止播放</button>
+              </div>
+              <p id="remote-sound-result" class="muted" role="status"></p>
+              <button type="button" id="remote-sound-retry" hidden>重查回执</button>
+            </div>
+          </div>
+          <div class="remote-buttons">
+            <button data-interaction="answer_previous">上一页回答</button>
+            <button data-interaction="answer_next">下一页回答</button>
+            <button data-interaction="courses_up">课表向上</button>
+            <button data-interaction="courses_down">课表向下</button>
+            <button data-interaction="agenda_up">安排向上</button>
+            <button data-interaction="agenda_down">安排向下</button>
+            <button data-command="sleep">镜面待机</button>
+            <button data-interaction="stop_speech">停止镜面朗读</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- 显示小镜收件箱，并连接安卓伴侣和消息概括功能。 -->
+    <section id="messages" class="page" hidden>
+      <div class="section-head">
+        <h2>手机消息</h2>
+        <button id="refresh-inbox">刷新</button>
+      </div>
+      <div class="messages-layout">
+        <div class="messages-main-col">
+            <div id="message-status" class="message-status" role="status">
+              <span id="message-phone-status">正在确认手机伴侣状态</span>
+              <span id="message-notification-status">通知权限待确认</span>
+              <span id="message-reminder-status">课前提醒状态待确认</span>
+            </div>
+            <p class="muted">查看手机伴侣同步的通知与简短摘要，重要事项可转成待办。消息保留24小时，隐私模式下隐藏内容。</p>
+            <div id="inbox-list" class="list"></div>
+        </div>
+        <div id="messages-tools" class="messages-tools">
+          <details>
+            <summary>发送一条消息到镜面</summary>
+            <form id="message-form" class="form-grid">
+              <label>应用<input name="app" value="手机分享" maxlength="80" required></label>
+              <label>标题<input name="title" maxlength="120" required placeholder="例如：班级通知"></label>
+              <label>内容<textarea name="text" maxlength="2000" required></textarea></label>
+              <button class="primary">发送到镜面</button>
+            </form>
+          </details>
+        </div>
+      </div>
+    </section>
+    <!-- 保存全局计划、提醒、隐私和设备选项。 -->
+    <section id="settings" class="page" hidden>
+      <div class="section-head">
+        <h2>设置</h2>
+        <a href="/mirror" target="_blank" rel="noopener">查看镜面</a>
+      </div>
+      <div class="settings-layout">
+        <div class="settings-main-col">
+            <form id="settings-form" class="form-grid settings-form">
+              <fieldset class="settings-block">
+                <legend>课表与出门</legend>
+                <label>第 1 教学周的周一<input name="semesterStart" type="date" required></label>
+                <label>步行到教室 / 分钟<input name="walkMinutes" type="number" min="0" max="120" required></label>
+                <label>出门缓冲 / 分钟<input name="bufferMinutes" type="number" min="0" max="120" required></label>
+                <label class="check"><input name="departureEnabled" type="checkbox" checked>启用课前出门检查</label>
+                <label class="check"><input name="phoneDepartureEnabled" type="checkbox" aria-describedby="phone-departure-note">课前发送手机提醒</label>
+                <p id="phone-departure-note" class="muted">启用出门检查后，建议出发前 5 分钟提醒一次。请允许已配对的手机伴侣发送通知。</p>
+              </fieldset>
+              <fieldset class="settings-block">
+                <legend>作息与声音</legend>
+                <label>睡觉时间<input name="sleepStart" type="time" required></label>
+                <label>起床时间<input name="sleepEnd" type="time" required></label>
+                <label>安静时段开始<input name="quietStart" type="time" required></label>
+                <label>安静时段结束<input name="quietEnd" type="time" required></label>
+              </fieldset>
+              <fieldset class="settings-block">
+                <legend>镜面显示</legend>
+                <label class="check"><input name="privacy" type="checkbox">镜面隐藏任务名称</label>
+              </fieldset>
+              <button class="primary" type="submit">保存设置</button>
+            </form>
+            <div class="account-actions">
+              <p class="muted">已配对的设备会保留连接。共用电脑使用完可退出此设备。</p>
+              <button id="logout-device">退出此设备</button>
+            </div>
+        </div>
+        <div id="settings-tools" class="settings-tools">
+          <details class="experience-section evidence-panel" open>
+            <summary>验收与数据库</summary>
+            <p class="muted">查看真实采集、云端历史、指令回执与算法实验。</p>
+            <nav class="evidence-links" aria-label="设备与验收记录">
+              <a href="/chain.html">四层链路</a>
+              <a href="/records">数据库记录</a>
+              <a href="/ab">源码与算法</a>
+            </nav>
+          </details>
+          <section id="sound-panel" class="sound-panel" aria-labelledby="sound-heading">
+            <div class="section-head">
+              <h3 id="sound-heading">音箱提示与告警</h3>
+              <span class="sound-mode-note muted">本地播放</span>
+            </div>
+            <p id="sound-state" class="muted" role="status">等待设备上报音箱状态</p>
+            <div class="sound-actions">
+              <button type="button" data-play-sound="notification" disabled>提示音</button>
+              <button type="button" data-play-sound="reminder" disabled>提醒音</button>
+              <button type="button" data-play-sound="alert" disabled>告警音</button>
+              <button type="button" id="sound-stop" disabled>停止播放</button>
+            </div>
+            <div class="sound-volume">
+              <label for="sound-volume">镜面音量 <output id="sound-volume-value" for="sound-volume">20%</output></label>
+              <input id="sound-volume" type="range" min="0" max="100" value="20">
+              <button id="sound-volume-apply" type="button" disabled>设置音量</button>
+            </div>
+            <p class="muted">遵守勿扰、隐私与静音设置。定时提醒先播放本地短音，再播报提醒内容。</p>
+            <p id="sound-result" role="status" aria-live="polite"></p>
+            <p id="sound-trace" class="sound-trace" hidden>操作编号 <code id="sound-command-id"></code> · <a id="sound-receipt-link">查看同编号回执</a></p>
+            <button type="button" id="sound-retry" hidden>重查回执</button>
+          </section>
+          <details id="device-details">
+            <summary>设备与同步</summary>
+            <p id="device-state" class="muted"></p>
+            <div id="sensor-list" class="sensor-list"></div>
+            <div class="actions">
+              <button data-command="awake">唤醒镜面</button>
+              <button data-command="sleep">镜面待机</button>
+              <button id="pulse-actuator" disabled>执行器未就绪</button>
+              <button id="calibrate-empty">校准空托盘</button>
+              <button id="calibrate-card">记录校园卡</button>
+            </div>
+            <p class="muted">校准时请先让托盘稳定：第一步移走物品，第二步仅放校园卡。数据不足时会拒绝校准。</p>
+            <h3>最近的设备操作</h3>
+            <div id="receipt-list" class="list"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<dialog id="editor">
+  <form id="editor-form" class="editor-form">
+    <header class="section-head">
+      <h2 id="editor-title"></h2>
+      <button type="button" id="close-editor" aria-label="关闭">关闭</button>
+    </header>
+    <div id="editor-fields"></div>
+    <p id="editor-error" class="error" role="alert"></p>
+    <footer class="actions">
+      <button id="editor-submit" class="primary" type="submit">保存</button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog id="preview">
+  <header class="section-head">
+    <h2 id="preview-title"></h2>
+    <button type="button" id="close-preview" aria-label="关闭预览">关闭</button>
+  </header>
+  <p id="preview-summary"></p>
+  <div id="preview-list" class="list"></div>
+  <p id="preview-error" class="error" role="alert"></p>
+  <button id="save-preview" class="primary">确认保存</button>
+</dialog>
+
+<dialog id="image-review">
+  <form id="image-review-form">
+    <header class="section-head">
+      <h2>核对课表识别</h2>
+      <button type="button" id="close-image-review">关闭</button>
+    </header>
+    <p id="image-notes" class="muted"></p>
+    <p class="muted">截图只有节次时，会按学校作息填写能确定的时间。确认课程、时间和教学周，再看导入预览。</p>
+    <div id="image-course-list"></div>
+    <p id="image-review-error" class="error" role="alert"></p>
+    <button type="submit" class="primary">核对完成，预览导入</button>
+  </form>
+</dialog>
+<!-- 通过预览、提问和结果三部分完成一次已授权的镜前视觉请求。 -->
+<dialog id="vision-dialog" aria-labelledby="vision-title">
+  <header class="section-head">
+    <h2 id="vision-title">看镜前</h2>
+    <button type="button" id="vision-close" autofocus>关闭</button>
+  </header>
+  <p class="muted">用镜前摄像头拍一张照片。镜面会先显示拍摄提示，确认发送后照片和问题会交给 DeepSeek。</p>
+  <figure id="vision-frame" class="vision-frame" hidden>
+    <figcaption id="vision-captured-at" class="muted"></figcaption>
+  </figure>
+  <p id="vision-status" class="muted" role="status"></p>
+  <form id="vision-form" class="vision-form">
+    <label id="vision-question-label" hidden>你想问什么？<input id="vision-question" maxlength="300" placeholder="例如：我手里拿的是什么？" required></label>
+    <div class="actions vision-actions">
+      <button type="button" id="vision-capture" class="primary">在镜前拍一张</button>
+      <button type="submit" id="vision-send" class="primary" hidden>发送照片和问题</button>
+    </div>
+  </form>
+  <section id="vision-answer" class="vision-answer" aria-labelledby="vision-answer-title" hidden>
+    <h3 id="vision-answer-title" tabindex="-1">小镜看到的</h3>
+    <p id="vision-reply"></p>
+  </section>
+</dialog>
+
+<script type="module" src="app.js"></script>
+<script src="demo.js"></script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!doctype html><!-- 数据库记录页面结构。先选择数据类型，再查看逐项记录、原始字段和查询条件。 -->
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>全知镜 · 数据库记录</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="records.css">
+  <link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<main class="records-main">
+  <header class="records-header">
+    <nav class="records-nav" aria-label="项目页面">
+      <a href="/">← 返回计划</a>
+      <a href="/chain.html">四层链路</a>
+      <a href="/ab">源码讲解 →</a>
+    </nav>
+    <div class="records-heading">
+      <div>
+        <h1>数据库记录</h1>
+        <p>按时间或编号找到一条记录，核对采集、入库或设备执行。</p>
+      </div>
+      <span id="summary" role="status">正在读取</span>
+    </div>
+  </header>
+
+  <p id="error" role="alert"></p>
+  <nav class="record-tabs" id="record-tabs" aria-label="记录类型"></nav>
+  <!-- 筛选、展示和导出当前查询结果的区域。 -->
+  <section class="panel records-workbench" aria-labelledby="type-title">
+    <div class="section-head">
+      <div>
+        <h2 id="type-title">传感器采集</h2>
+      </div>
+      <div class="actions">
+        <label class="inline">条数
+          <select id="limit">
+            <option value="30">30</option>
+            <option value="100" selected>100</option>
+            <option value="300">300</option>
+            <option value="1000">1000</option>
+          </select>
+        </label>
+        <button id="reload">重新查询</button>
+        <button id="export">导出 JSON</button>
+      </div>
+    </div>
+
+    <form id="record-filter" class="record-view-options" aria-label="查找数据库记录">
+      <label>时间范围
+        <select id="record-window">
+          <option value="">不限</option>
+          <option value="5">最近 5 分钟</option>
+          <option value="20">最近 20 分钟</option>
+          <option value="60">最近 1 小时</option>
+          <option value="1440">最近 24 小时</option>
+        </select>
+      </label>
+      <label id="record-key-label">
+        <span id="record-key-name">数据序号</span>
+        <input id="record-key" maxlength="80" autocomplete="off">
+      </label>
+      <button class="primary" type="submit">查找</button>
+      <button id="clear-record-filter" type="button">清除筛选</button>
+    </form>
+    <p id="record-filter-status" class="muted" aria-live="polite"></p>
+
+    <details class="readable-panel">
+      <summary>
+        <span class="record-snapshot-heading">
+          <strong>最新记录概览</strong>
+          <span id="query-updated" class="muted"></span>
+        </span>
+        <span id="readable-caption" class="muted">正在读取真实记录…</span>
+      </summary>
+      <section class="record-snapshot-body" aria-labelledby="readable-title">
+        <h3 id="readable-title">这份记录说明什么</h3>
+        <div id="readable-cards" class="readable-cards"></div>
+      </section>
+    </details>
+
+    <div class="record-table-heading">
+      <h3 id="record-results-title">查询结果</h3>
+      <div class="record-view-options record-toggles">
+        <label><input type="checkbox" id="raw-view">表格显示原始字段</label>
+        <label><input type="checkbox" id="auto-refresh" checked>每10秒自动更新</label>
+      </div>
+    </div>
+    <p id="record-scroll-hint" class="muted">左右滑动表格，查看完整字段和原始证据。</p>
+    <div class="table-wrap records-table-scroll" role="region" aria-labelledby="record-results-title" tabindex="0">
+      <table id="records"><thead></thead><tbody></tbody></table>
+    </div>
+    <details class="technical-details">
+      <summary>更多采集与算法信息</summary>
+      <p id="type-desc" class="muted"></p>
+      <div id="meta" class="meta"></div>
+    </details>
+  </section>
+
+  <details class="panel field-guide">
+    <summary>这些字段怎么看？</summary>
+    <dl>
+      <dt>采样有效</dt><dd>表示成功取得数据。器件的实物动作需要现场验证。</dd>
+      <dt>人体感应的 0 和 1</dt><dd>表示模块输出低／高电平。人数需另行统计。若持续为 1，核对模块和接线。</dd>
+      <dt>称重原始读数（ADC）</dt><dd>表示芯片输出的数字。系统结合校准基线判断校园卡是否在托盘上，实际重量需经标定换算。</dd>
+      <dt>采集、接收、落库时间</dt><dd>依次表示树莓派读到数据、云端收到数据、数据库写入数据。同一条记录可沿序号追溯。</dd>
+      <dt>麦克风输入强度（dBFS）</dt><dd>表示数字音频相对满幅的强弱。越接近 0，输入越强。环境声压需另行测量。</dd>
+      <dt>设备回报已完成</dt><dd>表示设备返回了执行结果。具体动作见结果说明，声音或灯光可结合实物展示。</dd>
+    </dl>
+  </details>
+  <details class="panel sql-panel">
+    <summary>查看 SQL 查询语句</summary>
+    <div class="section-head">
+      <h2>对应记录类型的 SQL</h2>
+      <button id="copy-sql">复制</button>
+    </div>
+    <p class="muted">可复制语句到 SQLite 核查原始字段。</p>
+    <pre id="sql"></pre>
+  </details>
+  <footer>七类页签分别展示采集、指令、回执与业务记录，各页签可能包含同一条数据的不同视图。测试记录单独标记。</footer>
+</main>
+<script type="module" src="records.js"></script>
+<script src="demo.js"></script>
+</body>
+</html>
